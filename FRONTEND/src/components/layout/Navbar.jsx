@@ -7,7 +7,7 @@ import GlowButton from '../common/GlowButton';
 const SECTION_LINKS = [
   { label: 'Home', hash: 'top' },
   { label: 'About', hash: 'about' },
-  { label: 'Departments', hash: 'departments' },
+  { label: 'Domains', hash: 'departments' },
   { label: 'Process', hash: 'process' },
   { label: 'FAQ', hash: 'faq' },
 ];

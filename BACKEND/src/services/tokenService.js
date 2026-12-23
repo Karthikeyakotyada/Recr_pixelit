@@ -18,11 +18,6 @@ export function verifyAdminToken(token) {
   return jwt.verify(token, env.jwtSecret);
 }
 
-export function generateTrackingToken() {
-  const raw = crypto.randomBytes(24).toString('base64url');
-  return raw;
-}
-
 export function hashSecret(value) {
   return crypto
     .createHmac('sha256', env.trackingTokenSecret)

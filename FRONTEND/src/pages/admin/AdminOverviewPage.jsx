@@ -97,7 +97,7 @@ export default function AdminOverviewPage() {
         <div className="p-6 rounded-3xl glass-panel border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white font-mono uppercase tracking-wider">
-              Department Statistics
+              Domain Statistics
             </h2>
             <Link to="/admin/departments" className="text-[11px] font-mono text-indigo-300 hover:text-white">
               Manage

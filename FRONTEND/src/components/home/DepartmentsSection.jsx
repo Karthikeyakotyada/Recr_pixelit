@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Layers, ChevronRight, X, CheckCircle2, Users } from 'lucide-react';
+import { Layers, ChevronRight, X, CheckCircle2 } from 'lucide-react';
 import SpotlightCard from '../reactbits/SpotlightCard';
 import { CardSkeletonGrid } from '../common/LoadingState';
 import { getDynamicIcon } from '../../utils/icons';
@@ -20,11 +20,11 @@ export default function DepartmentsSection({ departments = [], loading = false, 
           <div className="flex items-center gap-2 mb-2">
             <Layers className="w-5 h-5 text-indigo-400" />
             <h2 className="text-2xl sm:text-3xl font-black text-white font-mono uppercase tracking-tight">
-              Open Departments
+              Open Domains
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-zinc-400 font-mono">
-            Explore teams, responsibilities, and roles currently managed by PixelIT.
+            Explore teams and responsibilities currently managed by PixelIT.
           </p>
         </div>
       </div>
@@ -34,10 +34,10 @@ export default function DepartmentsSection({ departments = [], loading = false, 
       ) : departments.length === 0 ? (
         <div className="p-12 rounded-3xl glass-panel border border-zinc-800 text-center space-y-2">
           <h3 className="text-base font-bold text-white font-mono uppercase">
-            No Departments Listed Yet
+            No Domains Listed Yet
           </h3>
           <p className="text-xs text-zinc-400 max-w-md mx-auto">
-            Administrators have not activated departments for this cycle yet. Please check back shortly.
+            Administrators have not activated domains for this cycle yet. Please check back shortly.
           </p>
         </div>
       ) : (
@@ -45,10 +45,6 @@ export default function DepartmentsSection({ departments = [], loading = false, 
           {departments.map((dept) => {
             const Icon = getDynamicIcon(dept.icon, Layers);
             const canApply = recruitmentOpen && dept.acceptingApplications;
-            const totalVacancies = (dept.positions || []).reduce(
-              (acc, p) => acc + (Number(p.vacancies) || 0),
-              0
-            );
             return (
               <SpotlightCard key={dept.id} className="p-6 flex flex-col justify-between h-full">
                 <div className="space-y-4">
@@ -75,30 +71,9 @@ export default function DepartmentsSection({ departments = [], loading = false, 
                       {dept.tagline || dept.description}
                     </p>
                   </div>
-
-                  {dept.skills && dept.skills.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {dept.skills.slice(0, 4).map((skill) => (
-                        <span
-                          key={skill}
-                          className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-[10px] font-mono text-cyan-300"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                <div className="space-y-3 pt-5 mt-5 border-t border-zinc-800/80">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-indigo-400" />
-                      {(dept.positions || []).length} Role{(dept.positions || []).length === 1 ? '' : 's'}
-                    </span>
-                    <span className="text-zinc-200 font-semibold">{totalVacancies} Openings</span>
-                  </div>
-
+                <div className="pt-5 mt-5 border-t border-zinc-800/80">
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -148,7 +123,7 @@ export default function DepartmentsSection({ departments = [], loading = false, 
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="text-[10px] font-mono uppercase tracking-widest text-indigo-300">
-                    Department Overview
+                    Domain Overview
                   </span>
                   <h3 className="text-2xl font-black text-white font-mono uppercase mt-1">
                     {selected.name}
@@ -195,32 +170,6 @@ export default function DepartmentsSection({ departments = [], loading = false, 
                       >
                         {s}
                       </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selected.positions?.length > 0 && (
-                <div>
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-200 mb-2.5">
-                    Available Positions
-                  </h4>
-                  <div className="space-y-2">
-                    {selected.positions.map((pos) => (
-                      <div
-                        key={pos.id}
-                        className="p-3.5 rounded-2xl bg-white/[0.03] border border-zinc-800 flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <div className="text-xs sm:text-sm font-bold text-white">{pos.title}</div>
-                          {pos.description && (
-                            <div className="text-[11px] text-zinc-400 mt-0.5">{pos.description}</div>
-                          )}
-                        </div>
-                        <span className="text-[11px] font-mono text-indigo-300 shrink-0">
-                          {pos.vacancies} seat{pos.vacancies === 1 ? '' : 's'}
-                        </span>
-                      </div>
                     ))}
                   </div>
                 </div>

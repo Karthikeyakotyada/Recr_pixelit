@@ -43,8 +43,11 @@ export const submitApplicationSchema = z.object({
       .string()
       .trim()
       .toLowerCase()
+      .max(180)
       .email('Please enter a valid college email address.')
-      .max(180),
+      .refine((v) => v.endsWith('@klu.ac.in'), {
+        message: 'College email must end with @klu.ac.in.',
+      }),
     personalEmail: z
       .string()
       .trim()
@@ -57,15 +60,15 @@ export const submitApplicationSchema = z.object({
     registerNumber: z
       .string()
       .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9]{6,20}$/, 'Register number must be 6–20 letters/digits.'),
+      .regex(/^\d{10,12}$/, 'Register number must be 10 to 12 digits only (no letters or symbols).'),
     phone: z
       .string()
       .trim()
-      .regex(/^\+?[0-9\s-]{10,16}$/, 'Enter a valid 10-digit phone number.')
-      .transform((v) => v.replace(/[\s-]/g, '')),
+      .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits only (no letters or symbols).'),
     academicDepartment: z.string().trim().min(2, 'Department/branch is required.').max(100),
-    academicYear: z.string().trim().min(2, 'Academic year is required.').max(30),
+    academicYear: z.enum(['1st Year', '2nd Year'], {
+      message: 'Only 1st Year and 2nd Year students can apply.',
+    }),
     collegeName: z
       .string()
       .trim()
@@ -74,14 +77,14 @@ export const submitApplicationSchema = z.object({
       .default('Kalasalingam Academy of Research and Education'),
   }),
   preferences: z.object({
-    firstDepartment: z.string().trim().regex(objectIdRegex, 'Please select a valid first department.'),
+    firstDepartment: z.string().trim().regex(objectIdRegex, 'Please select a valid first domain.'),
     secondDepartment: z
       .string()
       .trim()
       .optional()
       .default('')
       .refine((v) => !v || objectIdRegex.test(v), {
-        message: 'Invalid second department.',
+        message: 'Invalid second domain.',
       }),
     preferredPosition: z
       .string()
@@ -97,23 +100,18 @@ export const submitApplicationSchema = z.object({
     technicalSkills: stringList,
     creativeSkills: stringList,
     previousExperience: z.string().trim().max(2000).optional().default(''),
-    previousClubParticipation: z.string().trim().max(1500).optional().default(''),
     projectsAndAchievements: z.string().trim().max(2500).optional().default(''),
-    githubUrl: optionalUrl,
-    linkedinUrl: optionalUrl,
+    githubUrl: z.string().trim().max(300).optional().default(''),
+    linkedinUrl: z.string().trim().max(300).optional().default(''),
     portfolioUrl: optionalUrl,
   }),
   motivation: z.object({
     whyJoin: z
       .string()
       .trim()
-      .min(20, 'Please share at least 20 characters explaining why you want to join.')
-      .max(2500),
-    contribution: z
-      .string()
-      .trim()
-      .min(15, 'Please share at least 15 characters on what you can contribute.')
-      .max(2500),
+      .min(20, 'Please share at least 20 characters on why you want to join and what you can contribute.')
+      .max(3500),
+    contribution: z.string().trim().max(2500).optional().default(''),
     expectations: z
       .string()
       .trim()
@@ -123,18 +121,19 @@ export const submitApplicationSchema = z.object({
   }),
 });
 
-export const trackByTokenSchema = z.object({
-  applicationId: z.string().trim().toUpperCase().min(6).max(40),
-  trackingToken: z.string().trim().min(12).max(200),
-});
-
-export const requestOtpSchema = z.object({
-  applicationId: z.string().trim().toUpperCase().min(6).max(40),
-  email: z.string().trim().toLowerCase().email('Enter the email used in your application.'),
-});
-
-export const verifyOtpSchema = z.object({
-  applicationId: z.string().trim().toUpperCase().min(6).max(40),
-  email: z.string().trim().toLowerCase().email(),
-  code: z.string().trim().regex(/^[0-9]{6}$/, 'Verification code must be 6 digits.'),
+export const trackLookupSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your college email or register number.')
+    .max(180)
+    .refine(
+      (val) => {
+        const lower = val.toLowerCase();
+        const isKluEmail = /^[^\s@]+@klu\.ac\.in$/.test(lower);
+        const isRegNo = /^\d{10,12}$/.test(val);
+        return isKluEmail || isRegNo;
+      },
+      { message: 'Enter a valid @klu.ac.in email address or a 10–12 digit register number.' }
+    ),
 });

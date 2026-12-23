@@ -4,14 +4,13 @@ import { connectDB, disconnectDB } from '../config/db.js';
 import { env } from '../config/env.js';
 import { Admin } from '../models/Admin.js';
 import { Department } from '../models/Department.js';
-import { Position } from '../models/Position.js';
 import { FAQ } from '../models/FAQ.js';
 import { RecruitmentConfig } from '../models/RecruitmentConfig.js';
 
 const DEFAULT_DEPARTMENTS = [
   {
-    name: 'Web Development',
-    slug: 'web-development',
+    name: 'Web Dev',
+    slug: 'web-dev',
     tagline: 'Craft fast, responsive platforms that power PixelIT events and portals.',
     description:
       'Build and maintain PixelIT’s public websites, registration portals, dashboards, and internal tools using modern React, Node.js, and cloud infrastructure.',
@@ -24,50 +23,38 @@ const DEFAULT_DEPARTMENTS = [
     ],
     eligibility: 'Open to all years with foundational HTML, CSS, or JavaScript skills.',
     order: 1,
-    positions: [
-      { title: 'Frontend Developer', vacancies: 4, description: 'React, Tailwind CSS, animations, and responsive UI.' },
-      { title: 'Full-Stack Developer', vacancies: 3, description: 'End-to-end features across React, Express, and MongoDB.' },
-    ],
   },
   {
-    name: 'Technical / Development',
-    slug: 'technical-development',
-    tagline: 'Solve engineering challenges, mentor peers, and lead coding tracks.',
+    name: 'Design Team',
+    slug: 'design-team',
+    tagline: 'Shape PixelIT’s visual identity across posters, UI mockups, and brand assets.',
     description:
-      'Drive PixelIT’s hackathons, coding sprints, backend architectures, automation scripts, and technical workshops across emerging domains.',
-    icon: 'Code2',
-    skills: ['Python', 'JavaScript', 'Data Structures', 'Git', 'APIs', 'Cloud / DevOps'],
-    responsibilities: [
-      'Author problem statements and technical resources for events',
-      'Lead hands-on coding sessions and peer debugging clinics',
-      'Build reliable automation and evaluation tooling',
-    ],
-    eligibility: 'Open to all branches with strong problem-solving curiosity.',
-    order: 2,
-    positions: [
-      { title: 'Backend Engineer', vacancies: 3, description: 'Node.js, databases, auth, and scalable APIs.' },
-      { title: 'Technical Lead Associate', vacancies: 3, description: 'Workshop delivery, problem design, and mentoring.' },
-    ],
-  },
-  {
-    name: 'Media and Design',
-    slug: 'media-and-design',
-    tagline: 'Shape PixelIT’s visual voice across posters, UI, reels, and stage decks.',
-    description:
-      'Own the creative direction for every campaign—from sleek UI prototypes and brand posters to photography, video edits, and motion graphics.',
+      'Own the creative direction for every campaign—from sleek UI prototypes and brand posters to social media creatives and stage decks.',
     icon: 'Palette',
-    skills: ['Figma', 'Photoshop', 'Illustrator', 'Canva', 'Video Editing', 'UI/UX'],
+    skills: ['Figma', 'Photoshop', 'Illustrator', 'Canva', 'UI/UX', 'Branding'],
     responsibilities: [
       'Create cohesive event branding, posters, and social media visuals',
       'Design UI mockups in Figma consistent with PixelIT’s design system',
-      'Capture and edit event photography, recap reels, and teasers',
+      'Craft clean presentation decks and visual assets for club events',
     ],
     eligibility: 'Share any sample work, Behance/Dribbble, or Drive link if available.',
-    order: 3,
-    positions: [
-      { title: 'UI/UX & Graphic Designer', vacancies: 4, description: 'Brand visuals, social creatives, and product interfaces.' },
-      { title: 'Video & Photography Lead', vacancies: 3, description: 'Event coverage, reels, motion graphics, and editing.' },
+    order: 2,
+  },
+  {
+    name: 'Media Team',
+    slug: 'media-team',
+    tagline: 'Capture moments and tell PixelIT’s story through photos, reels, and edits.',
+    description:
+      'Cover PixelIT events behind the lens—shooting event photography, editing recap reels, teasers, and motion graphics that bring campaigns to life.',
+    icon: 'Camera',
+    skills: ['Photography', 'Videography', 'Video Editing', 'Reels', 'Motion Graphics'],
+    responsibilities: [
+      'Capture event photography and video coverage across campus programs',
+      'Edit engaging recap reels, teasers, and promotional clips',
+      'Maintain and organize media archives for campaigns and social posts',
     ],
+    eligibility: 'Share any sample edits, reels, or photography work if available.',
+    order: 3,
   },
   {
     name: 'Event Management',
@@ -84,50 +71,6 @@ const DEFAULT_DEPARTMENTS = [
     ],
     eligibility: 'Open to all years. Enthusiasm and reliability matter most.',
     order: 4,
-    positions: [
-      { title: 'Event Coordinator', vacancies: 5, description: 'End-to-end execution of conclaves and workshops.' },
-      { title: 'Hospitality & Stage Lead', vacancies: 3, description: 'Speaker care, anchoring, and show-day flow.' },
-    ],
-  },
-  {
-    name: 'Marketing and Outreach',
-    slug: 'marketing-and-outreach',
-    tagline: 'Grow PixelIT’s community, sponsorships, and campus-wide buzz.',
-    description:
-      'Craft compelling stories, manage social channels, connect with external colleges, and collaborate with partners and sponsors.',
-    icon: 'Megaphone',
-    skills: ['Copywriting', 'Social Media', 'Public Speaking', 'Sponsorships', 'Community'],
-    responsibilities: [
-      'Plan launch campaigns and write sharp announcement copy',
-      'Build partnerships with student communities and sponsors',
-      'Track campaign engagement and boost event participation',
-    ],
-    eligibility: 'Great for communicators, writers, and community builders.',
-    order: 5,
-    positions: [
-      { title: 'Content & Social Strategist', vacancies: 3, description: 'Copywriting, campaigns, and social growth.' },
-      { title: 'Outreach & Sponsorship Associate', vacancies: 3, description: 'Partner relations and inter-college outreach.' },
-    ],
-  },
-  {
-    name: 'Operations and Management',
-    slug: 'operations-and-management',
-    tagline: 'Keep every team aligned, documented, and running like clockwork.',
-    description:
-      'Anchor PixelIT’s internal backbone—documentation, budgeting, approvals, logistics, member tracking, and cross-team coordination.',
-    icon: 'Layers',
-    skills: ['Spreadsheets', 'Documentation', 'Project Tracking', 'Leadership', 'Logistics'],
-    responsibilities: [
-      'Maintain internal docs, approvals, and event budget sheets',
-      'Coordinate task timelines across departments',
-      'Support procurement, inventory, and post-event reporting',
-    ],
-    eligibility: 'Ideal for detail-oriented organizers who love smooth execution.',
-    order: 6,
-    positions: [
-      { title: 'Operations Associate', vacancies: 4, description: 'Logistics, documentation, and internal workflows.' },
-      { title: 'Finance & Compliance Lead', vacancies: 2, description: 'Budgets, receipts, and institutional approvals.' },
-    ],
   },
 ];
 
@@ -141,7 +84,7 @@ const DEFAULT_PROCESS = [
   {
     stepNumber: 2,
     title: 'Application Review',
-    description: 'Department leads carefully evaluate every submission for curiosity and potential.',
+    description: 'Domain leads carefully evaluate every submission for curiosity and potential.',
     timeline: '2–3 Days',
   },
   {
@@ -153,7 +96,7 @@ const DEFAULT_PROCESS = [
   {
     stepNumber: 4,
     title: 'Interview / Evaluation',
-    description: 'A friendly conversation or small practical prompt with the department panel.',
+    description: 'A friendly conversation or small practical prompt with the domain panel.',
     timeline: 'Week 2',
   },
   {
@@ -178,7 +121,7 @@ const DEFAULT_BENEFITS = [
   },
   {
     title: 'Team Collaboration',
-    description: 'Work alongside our experienced PixelIT seniors, collaborating with a passionate team of developers, designers, planners, and storytellers across different departments.',
+    description: 'Work alongside our experienced PixelIT seniors, collaborating with a passionate team of developers, designers, planners, and storytellers across different domains.',
     icon: 'Users',
   },
   {
@@ -197,8 +140,8 @@ const DEFAULT_BENEFITS = [
     icon: 'Award',
   },
   {
-    title: 'Portfolio Development',
-    description: 'Graduate with deployed projects, shipped campaigns, and verifiable club impact.',
+    title: 'Personality Development',
+    description: 'Build confidence, communication, and collaboration skills through real teamwork and events.',
     icon: 'Briefcase',
   },
 ];
@@ -207,14 +150,14 @@ const DEFAULT_FAQS = [
   {
     question: 'Who can apply to PixelIT Recruitments?',
     answer:
-      'Students from 2nd and 3rd years, department who are passionate about technology, design, event management, marketing, or operations are welcome to apply.',
+      'Students from 1st and 2nd years who are passionate about web development, design, media, or event management are welcome to apply.',
     category: 'Eligibility',
     order: 1,
   },
   {
-    question: 'Can I apply to more than one department?',
+    question: 'Can I apply to more than one domain?',
     answer:
-      'Yes! You can choose a first preferred department and an optional second preferred department in Step 2 of the application form.',
+      'Yes! You can choose a first preferred domain and an optional second preferred domain in Step 2 of the application form.',
     category: 'Application',
     order: 2,
   },
@@ -228,7 +171,7 @@ const DEFAULT_FAQS = [
   {
     question: 'How do I check my application status?',
     answer:
-      'Visit the Track Status page and verify your identity using either your private tracking token from the confirmation page or a one-time email verification code.',
+      'Visit the Track Status page and enter your college email (@klu.ac.in) or register number to instantly check your application status.',
     category: 'Tracking',
     order: 4,
   },
@@ -264,28 +207,12 @@ export async function runSeed({ closeConnection = false } = {}) {
     console.log('[Seed] Created default RecruitmentConfig');
   }
 
-  // Seed Departments & Positions idempotently
-  for (const deptData of DEFAULT_DEPARTMENTS) {
-    const { positions, ...fields } = deptData;
-    let dept = await Department.findOne({ slug: fields.slug });
-    if (!dept) {
-      dept = await Department.create(fields);
-      console.log(`[Seed] Created department: ${dept.name}`);
-    }
-    for (const pos of positions) {
-      await Position.updateOne(
-        { department: dept._id, title: pos.title },
-        {
-          $setOnInsert: {
-            department: dept._id,
-            title: pos.title,
-            description: pos.description,
-            vacancies: pos.vacancies,
-            isActive: true,
-          },
-        },
-        { upsert: true }
-      );
+  // Seed Domains idempotently
+  for (const fields of DEFAULT_DEPARTMENTS) {
+    const existing = await Department.findOne({ slug: fields.slug });
+    if (!existing) {
+      const dept = await Department.create(fields);
+      console.log(`[Seed] Created domain: ${dept.name}`);
     }
   }
 

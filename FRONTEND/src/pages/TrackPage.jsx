@@ -1,88 +1,43 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   Search,
-  KeyRound,
-  Mail,
   Loader2,
   AlertCircle,
   CalendarClock,
   MapPin,
-  CheckCircle2,
   Clock,
 } from 'lucide-react';
 import { applicationService } from '../services/applicationService';
 import { ApplicationStatusBadge } from '../components/common/StatusBadge';
 import { formatDateTime } from '../utils/format';
 
+const kluEmailRegex = /^[^\s@]+@klu\.ac\.in$/i;
+const regNoRegex = /^\d{10,12}$/;
+
 export default function TrackPage() {
-  const [searchParams] = useSearchParams();
-  const [mode, setMode] = useState(searchParams.get('token') ? 'token' : 'otp');
-
-  const [applicationId, setApplicationId] = useState(searchParams.get('id') || '');
-  const [trackingToken, setTrackingToken] = useState(searchParams.get('token') || '');
-  const [email, setEmail] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-
+  const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
 
-  const handleTokenLookup = async (e) => {
+  const handleLookup = async (e) => {
     e.preventDefault();
+    const cleaned = identifier.trim();
     setError('');
-    setNotice('');
+
+    if (!kluEmailRegex.test(cleaned) && !regNoRegex.test(cleaned)) {
+      setResult(null);
+      setError('Enter a valid @klu.ac.in college email or a 10–12 digit register number.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await applicationService.trackByToken(
-        applicationId.trim().toUpperCase(),
-        trackingToken.trim()
-      );
+      const res = await applicationService.track(cleaned);
       setResult(res.data);
     } catch (err) {
       setResult(null);
-      setError(err.message || 'Verification failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRequestOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    setLoading(true);
-    try {
-      const res = await applicationService.requestOtp(
-        applicationId.trim().toUpperCase(),
-        email.trim().toLowerCase()
-      );
-      setNotice(res.message);
-      if (res.emailConfigured) {
-        setOtpSent(true);
-      }
-    } catch (err) {
-      setError(err.message || 'Could not send verification code.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const res = await applicationService.verifyOtp(
-        applicationId.trim().toUpperCase(),
-        email.trim().toLowerCase(),
-        otpCode.trim()
-      );
-      setResult(res.data);
-    } catch (err) {
-      setError(err.message || 'Invalid verification code.');
+      setError(err.message || 'Could not find an application for that email or register number.');
     } finally {
       setLoading(false);
     }
@@ -94,53 +49,17 @@ export default function TrackPage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs font-mono">
             <Search className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Secure Candidate Lookup</span>
+            <span>Candidate Status Lookup</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono uppercase">
             Application Status
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
-            Verify ownership using your private tracking token or a time-limited email OTP. Reference IDs alone never reveal applicant details.
+            Enter your college email (<code className="text-indigo-300">@klu.ac.in</code>) or register number to instantly check your application status.
           </p>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('token');
-              setError('');
-              setNotice('');
-            }}
-            className={`inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-              mode === 'token'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            <span>Private Token</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('otp');
-              setError('');
-              setNotice('');
-            }}
-            className={`inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-              mode === 'otp'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Email OTP</span>
-          </button>
-        </div>
-
-        {/* Verification Forms */}
+        {/* Instant Lookup Form */}
         <div className="p-6 rounded-3xl glass-panel border border-zinc-800 space-y-4 shadow-xl">
           {error && (
             <div className="p-3.5 rounded-xl bg-red-950/60 border border-red-800/50 flex items-start gap-2.5 text-xs text-red-200">
@@ -148,140 +67,48 @@ export default function TrackPage() {
               <span>{error}</span>
             </div>
           )}
-          {notice && (
-            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-xs text-indigo-200">
-              {notice}
-            </div>
-          )}
 
-          {mode === 'token' ? (
-            <form onSubmit={handleTokenLookup} className="space-y-4">
-              <div>
-                <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Application Reference ID *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={applicationId}
-                  onChange={(e) => setApplicationId(e.target.value.toUpperCase())}
-                  placeholder="PIX-2026-XXXXXX"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl minimal-input font-mono text-sm uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Private Tracking Token *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={trackingToken}
-                  onChange={(e) => setTrackingToken(e.target.value)}
-                  placeholder="Paste the private token saved on confirmation"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl minimal-input font-mono text-xs"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-mono font-bold transition-colors cursor-pointer"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                <span>Verify & View Status</span>
-              </button>
-            </form>
-          ) : !otpSent ? (
-            <form onSubmit={handleRequestOtp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Application Reference ID *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={applicationId}
-                  onChange={(e) => setApplicationId(e.target.value.toUpperCase())}
-                  placeholder="PIX-2026-XXXXXX"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl minimal-input font-mono text-sm uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Registered Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@klu.ac.in"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl minimal-input text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-mono font-bold transition-colors cursor-pointer"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                <span>Send 6-Digit Verification Code</span>
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                  6-Digit Code Sent to {email}
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  inputMode="numeric"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="123456"
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl minimal-input font-mono text-lg text-center tracking-[0.4em]"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOtpSent(false)}
-                  className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-300 cursor-pointer"
-                >
-                  Change Details
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || otpCode.length !== 6}
-                  className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-mono font-bold cursor-pointer"
-                >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>Verify Code</span>
-                </button>
-              </div>
-            </form>
-          )}
+          <form onSubmit={handleLookup} className="space-y-4">
+            <div>
+              <label className="block text-xs font-mono font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                College Email or Register Number *
+              </label>
+              <input
+                type="text"
+                required
+                value={identifier}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="name@klu.ac.in or 10–12 digit register number"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl minimal-input text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-mono font-bold transition-colors cursor-pointer"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              <span>Check Application Status</span>
+            </button>
+          </form>
         </div>
 
-        {/* Verified Candidate View (strictly candidate-safe fields only) */}
+        {/* Candidate-Safe Status View */}
         {result && (
           <div className="p-6 sm:p-7 rounded-3xl glass-panel border-gradient-glow space-y-6 shadow-2xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-800">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-widest text-indigo-400">
-                  {result.cycle} • {result.applicationId}
+                  Cycle {result.cycle}
                 </span>
                 <h2 className="text-xl font-bold text-white font-mono uppercase mt-0.5">
                   {result.candidate.fullName}
                 </h2>
                 <p className="text-xs text-zinc-400 font-mono mt-0.5">
                   {result.preferences.firstDepartmentName}
-                  {result.preferences.preferredPositionTitle
-                    ? ` • ${result.preferences.preferredPositionTitle}`
-                    : ''}
                 </p>
               </div>
               <ApplicationStatusBadge status={result.status} />

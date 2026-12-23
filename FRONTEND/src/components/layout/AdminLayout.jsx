@@ -18,7 +18,7 @@ const NAV_ITEMS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/applications', label: 'Applications', icon: Users },
   { to: '/admin/interviews', label: 'Interviews', icon: CalendarClock },
-  { to: '/admin/departments', label: 'Departments & Roles', icon: Layers },
+  { to: '/admin/departments', label: 'Domains', icon: Layers },
   { to: '/admin/content', label: 'Config, Content & FAQ', icon: Settings2 },
   { to: '/admin/notifications', label: 'Notifications', icon: Bell, roles: ['superadmin', 'admin'] },
 ];

@@ -109,7 +109,7 @@ export default function AdminApplicationsPage() {
           onChange={(e) => setFilter('department', e.target.value)}
           className="px-3 py-2.5 rounded-xl minimal-input text-xs"
         >
-          <option value="">All Departments</option>
+          <option value="">All Domains</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
@@ -132,7 +132,7 @@ export default function AdminApplicationsPage() {
           className="px-3 py-2.5 rounded-xl minimal-input text-xs"
         >
           <option value="">All Years</option>
-          {['1st Year', '2nd Year', '3rd Year', '4th Year', 'PG / Others'].map((y) => (
+          {['1st Year', '2nd Year'].map((y) => (
             <option key={y} value={y}>{y}</option>
           ))}
         </select>
@@ -193,9 +193,6 @@ export default function AdminApplicationsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="text-zinc-200">{a.firstDepartmentName}</div>
-                      {a.preferredPositionTitle && (
-                        <div className="text-[11px] text-zinc-500">{a.preferredPositionTitle}</div>
-                      )}
                     </td>
                     <td className="py-3.5 px-4 text-zinc-300 whitespace-nowrap">{a.academicYear}</td>
                     <td className="py-3.5 px-4">

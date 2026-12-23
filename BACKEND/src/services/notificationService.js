@@ -8,19 +8,17 @@ function buildTemplate(eventType, payload = {}) {
   switch (eventType) {
     case 'APPLICATION_SUBMITTED':
       return {
-        subject: `Application Received — ${ref} | PixelIT Recruitments`,
+        subject: `Application Received | PixelIT Recruitments`,
         html: buildPixelItEmailHtml({
           badge: 'Application Received',
           title: 'Your PixelIT application is in!',
           greeting: `Hi ${name},`,
           bodyLines: [
             `Thank you for applying to PixelIT${payload.department ? ` (${payload.department})` : ''}. Our team has received your submission and it is queued for review.`,
-            'Save your reference ID below to track your application status anytime.',
+            'To track your application status anytime, visit the Track Status page and enter your college email (@klu.ac.in) or register number.',
           ],
-          highlightLabel: 'Application Reference ID',
-          highlightValue: ref,
         }),
-        text: `Hi ${name}, your PixelIT application (${ref}) has been received.`,
+        text: `Hi ${name}, your PixelIT application has been received. Track your status anytime using your college email (@klu.ac.in) or register number.`,
       };
     case 'SHORTLISTED':
       return {

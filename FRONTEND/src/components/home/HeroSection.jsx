@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles, Compass, CalendarClock } from 'lucide-react';
+import { ArrowRight, Compass, CalendarClock } from 'lucide-react';
 import BlurText from '../reactbits/BlurText';
 import GlowButton from '../common/GlowButton';
 import { RecruitmentStatusBadge } from '../common/StatusBadge';
@@ -23,19 +23,6 @@ export default function HeroSection({ config }) {
       id="top"
       className="relative pt-14 sm:pt-24 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col items-center text-center select-none"
     >
-      {/* Top Brand Pill — mirrors PixelIT Registrations */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="inline-flex flex-wrap items-center justify-center gap-2.5 px-4 py-1.5 rounded-full glass-panel border-gradient-glow text-zinc-300 text-xs font-mono mb-6 shadow-xl"
-      >
-        <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-        <span className="font-semibold text-white">PIXELIT</span>
-        <span className="text-zinc-600">•</span>
-        <span className="text-indigo-300">{hero.badge || `Recruitments • ${config?.cycle || 'Current Cycle'}`}</span>
-      </motion.div>
-
       {/* Live Backend Recruitment Status */}
       <motion.div
         initial={{ opacity: 0, y: -6 }}
@@ -94,7 +81,7 @@ export default function HeroSection({ config }) {
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-indigo-400/40 text-zinc-200 hover:text-white text-sm font-semibold transition-all cursor-pointer min-h-[46px]"
         >
           <Compass className="w-4 h-4 text-indigo-300" />
-          <span>{hero.secondaryCtaText || 'Explore Departments'}</span>
+          <span>{hero.secondaryCtaText || 'Explore Domains'}</span>
         </button>
       </motion.div>
     </section>

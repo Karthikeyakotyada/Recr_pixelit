@@ -195,7 +195,6 @@ export default function AdminApplicationDetailPage() {
                 ['Academic Dept', app.personalInfo.academicDepartment],
                 ['Academic Year', app.personalInfo.academicYear],
                 ['First Preference', app.preferences.firstDepartmentName],
-                ['Preferred Role', app.preferences.preferredPositionTitle || 'Any open role'],
                 ['Second Preference', app.preferences.secondDepartmentName || 'None'],
                 ['College', app.personalInfo.collegeName],
               ].map(([k, v]) => (
@@ -223,9 +222,6 @@ export default function AdminApplicationDetailPage() {
             <div className="space-y-3 text-xs text-zinc-300">
               {app.skillsExperience.previousExperience && (
                 <div><span className="text-[10px] font-mono uppercase text-zinc-500 block">Experience</span>{app.skillsExperience.previousExperience}</div>
-              )}
-              {app.skillsExperience.previousClubParticipation && (
-                <div><span className="text-[10px] font-mono uppercase text-zinc-500 block">Clubs</span>{app.skillsExperience.previousClubParticipation}</div>
               )}
               {app.skillsExperience.projectsAndAchievements && (
                 <div><span className="text-[10px] font-mono uppercase text-zinc-500 block">Projects & Achievements</span>{app.skillsExperience.projectsAndAchievements}</div>
@@ -259,13 +255,15 @@ export default function AdminApplicationDetailPage() {
               Motivation Responses
             </h2>
             <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 block mb-1">Why PixelIT?</span>
+              <span className="text-[10px] font-mono uppercase text-zinc-500 block mb-1">Why PixelIT & Contribution</span>
               <p className="leading-relaxed whitespace-pre-wrap">{app.motivation.whyJoin}</p>
             </div>
-            <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 block mb-1">Contribution</span>
-              <p className="leading-relaxed whitespace-pre-wrap">{app.motivation.contribution}</p>
-            </div>
+            {app.motivation.contribution && (
+              <div>
+                <span className="text-[10px] font-mono uppercase text-zinc-500 block mb-1">Contribution (Legacy)</span>
+                <p className="leading-relaxed whitespace-pre-wrap">{app.motivation.contribution}</p>
+              </div>
+            )}
             <div>
               <span className="text-[10px] font-mono uppercase text-zinc-500 block mb-1">Expectations</span>
               <p className="leading-relaxed whitespace-pre-wrap">{app.motivation.expectations}</p>

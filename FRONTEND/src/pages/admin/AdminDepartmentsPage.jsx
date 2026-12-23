@@ -22,7 +22,6 @@ export default function AdminDepartmentsPage() {
     skills: '',
     eligibility: '',
   });
-  const [newPosByDept, setNewPosByDept] = useState({});
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -60,7 +59,7 @@ export default function AdminDepartmentsPage() {
         eligibility: newDept.eligibility,
       });
       setNewDept({ name: '', tagline: '', description: '', icon: 'Code2', skills: '', eligibility: '' });
-      showToast('Department created.');
+      showToast('Domain created.');
       load();
     } catch (err) {
       showToast(err.message, 'error');
@@ -70,7 +69,7 @@ export default function AdminDepartmentsPage() {
   const toggleFlag = async (dept, field) => {
     try {
       await adminService.updateDepartment(dept.id, { [field]: !dept[field] });
-      showToast('Department updated.');
+      showToast('Domain updated.');
       load();
     } catch (err) {
       showToast(err.message, 'error');
@@ -78,51 +77,23 @@ export default function AdminDepartmentsPage() {
   };
 
   const handleDeleteDept = async (dept) => {
-    if (!window.confirm(`Delete department "${dept.name}" and its roles?`)) return;
+    if (!window.confirm(`Delete domain "${dept.name}"?`)) return;
     try {
       await adminService.deleteDepartment(dept.id);
-      showToast('Department deleted.');
+      showToast('Domain deleted.');
       load();
     } catch (err) {
       showToast(err.message, 'error');
     }
   };
 
-  const handleAddPosition = async (deptId) => {
-    const draft = newPosByDept[deptId];
-    if (!draft?.title?.trim()) return;
-    try {
-      await adminService.createPosition({
-        department: deptId,
-        title: draft.title.trim(),
-        vacancies: Number(draft.vacancies) || 1,
-        description: draft.description || '',
-      });
-      setNewPosByDept((p) => ({ ...p, [deptId]: { title: '', vacancies: 3, description: '' } }));
-      showToast('Position added.');
-      load();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  const handleDeletePos = async (posId) => {
-    try {
-      await adminService.deletePosition(posId);
-      showToast('Position removed.');
-      load();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
-
-  if (loading) return <LoadingSpinner label="Loading Departments..." />;
+  if (loading) return <LoadingSpinner label="Loading Domains..." />;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-black text-white font-mono uppercase tracking-tight">
-          Departments & Roles
+          Domains
         </h1>
         <p className="text-xs text-zinc-400 font-mono mt-1">
           Changes persist directly to MongoDB and update the public site and application form immediately.
@@ -137,13 +108,13 @@ export default function AdminDepartmentsPage() {
         >
           <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
             <Plus className="w-4 h-4" />
-            Create New Department
+            Create New Domain
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input
               type="text"
               required
-              placeholder="Department name"
+              placeholder="Domain name"
               value={newDept.name}
               onChange={(e) => setNewDept((p) => ({ ...p, name: e.target.value }))}
               className="px-3.5 py-2.5 rounded-xl minimal-input text-xs"
@@ -185,7 +156,7 @@ export default function AdminDepartmentsPage() {
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-mono font-bold text-white cursor-pointer"
             >
-              Add Department
+              Add Domain
             </button>
           </div>
         </form>
@@ -193,10 +164,8 @@ export default function AdminDepartmentsPage() {
 
       {/* Existing Departments */}
       <div className="space-y-5">
-        {departments.map((d) => {
-          const posDraft = newPosByDept[d.id] || { title: '', vacancies: 3, description: '' };
-          return (
-            <div key={d.id} className="p-6 rounded-3xl glass-panel border border-zinc-800 space-y-4">
+        {departments.map((d) => (
+          <div key={d.id} className="p-6 rounded-3xl glass-panel border border-zinc-800 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center">
@@ -246,71 +215,8 @@ export default function AdminDepartmentsPage() {
                   </div>
                 )}
               </div>
-
-              {/* Positions */}
-              <div className="pt-3 border-t border-zinc-800/80 space-y-2.5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Roles / Positions ({d.positions.length})
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {d.positions.map((pos) => (
-                    <div
-                      key={pos.id}
-                      className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <div className="font-semibold text-zinc-100">{pos.title}</div>
-                        <div className="text-[10px] font-mono text-zinc-500">
-                          {pos.vacancies} vacancies
-                        </div>
-                      </div>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePos(pos.id)}
-                          className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {canEdit && (
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                    <input
-                      type="text"
-                      placeholder="New role title"
-                      value={posDraft.title}
-                      onChange={(e) =>
-                        setNewPosByDept((p) => ({ ...p, [d.id]: { ...posDraft, title: e.target.value } }))
-                      }
-                      className="flex-1 px-3 py-2 rounded-xl minimal-input text-xs"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      placeholder="Seats"
-                      value={posDraft.vacancies}
-                      onChange={(e) =>
-                        setNewPosByDept((p) => ({ ...p, [d.id]: { ...posDraft, vacancies: e.target.value } }))
-                      }
-                      className="w-24 px-3 py-2 rounded-xl minimal-input text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleAddPosition(d.id)}
-                      className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-mono font-bold text-white cursor-pointer"
-                    >
-                      + Add Role
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />

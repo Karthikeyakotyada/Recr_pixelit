@@ -57,7 +57,7 @@ const recruitmentConfigSchema = new mongoose.Schema(
           'Join PixelIT. Collaborate with passionate minds, build meaningful experiences, and turn your ideas into impact.',
       },
       primaryCtaText: { type: String, default: 'Apply Now' },
-      secondaryCtaText: { type: String, default: 'Explore Departments' },
+      secondaryCtaText: { type: String, default: 'Explore Domains' },
     },
     about: {
       title: { type: String, default: 'About PixelIT' },
@@ -115,7 +115,7 @@ const recruitmentConfigSchema = new mongoose.Schema(
       requirePortfolioOrLinks: { type: Boolean, default: false },
       academicYears: {
         type: [String],
-        default: ['1st Year', '2nd Year', '3rd Year', '4th Year', 'PG / Others'],
+        default: ['1st Year', '2nd Year'],
       },
       collegeDefault: {
         type: String,

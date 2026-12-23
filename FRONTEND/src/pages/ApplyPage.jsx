@@ -45,7 +45,6 @@ const EMPTY_FORM = {
     technicalSkills: '',
     creativeSkills: '',
     previousExperience: '',
-    previousClubParticipation: '',
     projectsAndAchievements: '',
     githubUrl: '',
     linkedinUrl: '',
@@ -53,11 +52,25 @@ const EMPTY_FORM = {
   },
   motivation: {
     whyJoin: '',
-    contribution: '',
     expectations: '',
     additionalInfo: '',
   },
 };
+
+function classifyDepartmentCategory(dept) {
+  if (!dept) return null;
+  const text = `${dept.slug || ''} ${dept.name || ''}`.toLowerCase();
+  if (/\b(web|tech|technical|dev|development|coding|software|ai|ml|cyber|cloud|data|app|android|ios|blockchain)\b/.test(text)) {
+    return 'technical';
+  }
+  if (/\b(media|design|creative|video|photo|ui|ux|graphic)\b/.test(text)) {
+    return 'creative';
+  }
+  if (/\b(event|market|marketing|outreach|operation|operations|management|content|pr|hr|finance|sponsorship|community)\b/.test(text)) {
+    return 'management';
+  }
+  return 'general';
+}
 
 function loadDraft() {
   try {
@@ -177,19 +190,51 @@ export default function ApplyPage() {
     [acceptingDepts, form.preferences.secondDepartment]
   );
 
-  const selectedPosition = useMemo(
-    () =>
-      selectedFirstDept?.positions?.find((p) => p.id === form.preferences.preferredPosition) || null,
-    [selectedFirstDept, form.preferences.preferredPosition]
-  );
+  const skillConfig = useMemo(() => {
+    const selected = [selectedFirstDept, selectedSecondDept].filter(Boolean);
+    const categories = selected.map(classifyDepartmentCategory);
+    const hasTech = categories.includes('technical');
+    const hasCreative = categories.includes('creative');
+    const hasManagement = categories.includes('management');
+    const hasGeneral = categories.includes('general');
 
-  const academicYears = config?.formConfig?.academicYears || [
-    '1st Year',
-    '2nd Year',
-    '3rd Year',
-    '4th Year',
-    'PG / Others',
-  ];
+    const showTechnical = hasTech || hasGeneral || selected.length === 0;
+    const showNonTech = hasCreative || hasManagement;
+
+    const techDepts = selected.filter((d) => ['technical', 'general'].includes(classifyDepartmentCategory(d)));
+    const nonTechDepts = selected.filter((d) => ['creative', 'management'].includes(classifyDepartmentCategory(d)));
+
+    const techPlaceholder =
+      techDepts
+        .flatMap((d) => d.skills || [])
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .slice(0, 5)
+        .join(', ') || 'React, Node.js, Python, Git...';
+
+    const nonTechPlaceholder =
+      nonTechDepts
+        .flatMap((d) => d.skills || [])
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .slice(0, 5)
+        .join(', ') || 'Figma, Video Editing, Hosting...';
+
+    let nonTechLabel = 'Creative / Management Skills';
+    if (hasCreative && !hasManagement) nonTechLabel = 'Creative Skills';
+    else if (hasManagement && !hasCreative) nonTechLabel = 'Management & Outreach Skills';
+
+    return {
+      showTechnical,
+      showNonTech,
+      techLabel: hasTech ? 'Technical Skills (comma-separated)' : 'Relevant Skills (comma-separated)',
+      techPlaceholder,
+      nonTechLabel: `${nonTechLabel} (comma-separated)`,
+      nonTechShortLabel: nonTechLabel,
+      nonTechPlaceholder,
+      deptSummary: selected.map((d) => d.name).join(' & '),
+    };
+  }, [selectedFirstDept, selectedSecondDept]);
+
+  const academicYears = ['1st Year', '2nd Year'];
 
   const triggerShake = () => {
     setShake(true);
@@ -239,11 +284,30 @@ export default function ApplyPage() {
         idempotencyKey,
         personalInfo: {
           ...form.personalInfo,
-          registerNumber: form.personalInfo.registerNumber.trim().toUpperCase(),
+          collegeEmail: form.personalInfo.collegeEmail.trim().toLowerCase(),
+          registerNumber: form.personalInfo.registerNumber.trim(),
+          phone: form.personalInfo.phone.trim(),
         },
-        preferences: form.preferences,
-        skillsExperience: form.skillsExperience,
-        motivation: form.motivation,
+        preferences: {
+          firstDepartment: form.preferences.firstDepartment,
+          secondDepartment: form.preferences.secondDepartment,
+          preferredPosition: '',
+          otherInterests: form.preferences.otherInterests,
+        },
+        skillsExperience: {
+          technicalSkills: skillConfig.showTechnical ? form.skillsExperience.technicalSkills : '',
+          creativeSkills: skillConfig.showNonTech ? form.skillsExperience.creativeSkills : '',
+          previousExperience: form.skillsExperience.previousExperience,
+          projectsAndAchievements: form.skillsExperience.projectsAndAchievements,
+          githubUrl: form.skillsExperience.githubUrl.trim(),
+          linkedinUrl: form.skillsExperience.linkedinUrl.trim(),
+          portfolioUrl: form.skillsExperience.portfolioUrl.trim(),
+        },
+        motivation: {
+          whyJoin: form.motivation.whyJoin,
+          expectations: form.motivation.expectations,
+          additionalInfo: form.motivation.additionalInfo,
+        },
       });
 
       const confirmation = {
@@ -403,16 +467,18 @@ export default function ApplyPage() {
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={12}
                       value={form.personalInfo.registerNumber}
                       onChange={(e) =>
                         updateField(
                           'personalInfo',
                           'registerNumber',
-                          e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 20)
+                          e.target.value.replace(/\D/g, '').slice(0, 12)
                         )
                       }
-                      placeholder="e.g. 99220040123"
-                      className={`${inputClass('personalInfo.registerNumber')} font-mono uppercase`}
+                      placeholder="10–12 digit register number"
+                      className={`${inputClass('personalInfo.registerNumber')} font-mono`}
                     />
                     <FieldError message={errors['personalInfo.registerNumber']} />
                   </div>
@@ -423,15 +489,17 @@ export default function ApplyPage() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={form.personalInfo.phone}
                       onChange={(e) =>
                         updateField(
                           'personalInfo',
                           'phone',
-                          e.target.value.replace(/[^0-9+\s-]/g, '').slice(0, 15)
+                          e.target.value.replace(/\D/g, '').slice(0, 10)
                         )
                       }
-                      placeholder="+91 9876543210"
+                      placeholder="9876543210"
                       className={`${inputClass('personalInfo.phone')} font-mono`}
                     />
                     <FieldError message={errors['personalInfo.phone']} />
@@ -487,21 +555,21 @@ export default function ApplyPage() {
               </>
             )}
 
-            {/* STEP 2 — Department Preferences */}
+            {/* STEP 2 — Domain Preferences */}
             {step === 2 && (
               <>
                 <h2 className="text-lg font-extrabold text-white font-mono uppercase tracking-tight">
-                  2. Department Preferences
+                  2. Domain Preferences
                 </h2>
                 {acceptingDepts.length === 0 ? (
                   <div className="p-5 rounded-2xl bg-amber-950/50 border border-amber-800/50 text-xs text-amber-200">
-                    No departments are currently accepting applications. Please check back later.
+                    No domains are currently accepting applications. Please check back later.
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <div>
                       <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        First Preferred Department *
+                        First Preferred Domain *
                       </label>
                       <select
                         value={form.preferences.firstDepartment}
@@ -510,7 +578,7 @@ export default function ApplyPage() {
                         }
                         className={inputClass('preferences.firstDepartment')}
                       >
-                        <option value="">Select your top department</option>
+                        <option value="">Select your top domain</option>
                         {acceptingDepts.map((d) => (
                           <option key={d.id} value={d.id}>
                             {d.name}
@@ -520,32 +588,10 @@ export default function ApplyPage() {
                       <FieldError message={errors['preferences.firstDepartment']} />
                     </div>
 
-                    {selectedFirstDept?.positions?.length > 0 && (
-                      <div>
-                        <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                          Preferred Role / Position
-                        </label>
-                        <select
-                          value={form.preferences.preferredPosition}
-                          onChange={(e) =>
-                            updateField('preferences', 'preferredPosition', e.target.value)
-                          }
-                          className={inputClass('preferences.preferredPosition')}
-                        >
-                          <option value="">Any open role in {selectedFirstDept.name}</option>
-                          {selectedFirstDept.positions.map((pos) => (
-                            <option key={pos.id} value={pos.id}>
-                              {pos.title} ({pos.vacancies} opening{pos.vacancies === 1 ? '' : 's'})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-
                     {config?.formConfig?.allowSecondDepartment !== false && (
                       <div>
                         <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                          Second Preferred Department (Optional)
+                          Second Preferred Domain (Optional)
                         </label>
                         <select
                           value={form.preferences.secondDepartment}
@@ -589,40 +635,55 @@ export default function ApplyPage() {
             {/* STEP 3 — Skills & Experience */}
             {step === 3 && (
               <>
-                <h2 className="text-lg font-extrabold text-white font-mono uppercase tracking-tight">
-                  3. Skills & Experience
-                </h2>
+                <div className="space-y-1">
+                  <h2 className="text-lg font-extrabold text-white font-mono uppercase tracking-tight">
+                    3. Skills & Experience
+                  </h2>
+                  {skillConfig.deptSummary && (
+                    <p className="text-xs text-zinc-400">
+                      Tailored for <span className="text-indigo-300 font-medium">{skillConfig.deptSummary}</span>
+                    </p>
+                  )}
+                </div>
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        Technical Skills (comma-separated)
-                      </label>
-                      <input
-                        type="text"
-                        value={form.skillsExperience.technicalSkills}
-                        onChange={(e) =>
-                          updateField('skillsExperience', 'technicalSkills', e.target.value)
-                        }
-                        placeholder="React, Node.js, Python, Git..."
-                        className={inputClass('skillsExperience.technicalSkills')}
-                      />
-                    </div>
+                  <div
+                    className={`grid grid-cols-1 ${
+                      skillConfig.showTechnical && skillConfig.showNonTech ? 'sm:grid-cols-2' : ''
+                    } gap-4`}
+                  >
+                    {skillConfig.showTechnical && (
+                      <div>
+                        <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                          {skillConfig.techLabel}
+                        </label>
+                        <input
+                          type="text"
+                          value={form.skillsExperience.technicalSkills}
+                          onChange={(e) =>
+                            updateField('skillsExperience', 'technicalSkills', e.target.value)
+                          }
+                          placeholder={skillConfig.techPlaceholder}
+                          className={inputClass('skillsExperience.technicalSkills')}
+                        />
+                      </div>
+                    )}
 
-                    <div>
-                      <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        Creative / Management Skills
-                      </label>
-                      <input
-                        type="text"
-                        value={form.skillsExperience.creativeSkills}
-                        onChange={(e) =>
-                          updateField('skillsExperience', 'creativeSkills', e.target.value)
-                        }
-                        placeholder="Figma, Video Editing, Hosting..."
-                        className={inputClass('skillsExperience.creativeSkills')}
-                      />
-                    </div>
+                    {skillConfig.showNonTech && (
+                      <div>
+                        <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                          {skillConfig.nonTechLabel}
+                        </label>
+                        <input
+                          type="text"
+                          value={form.skillsExperience.creativeSkills}
+                          onChange={(e) =>
+                            updateField('skillsExperience', 'creativeSkills', e.target.value)
+                          }
+                          placeholder={skillConfig.nonTechPlaceholder}
+                          className={inputClass('skillsExperience.creativeSkills')}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -637,21 +698,6 @@ export default function ApplyPage() {
                       }
                       placeholder="Internships, freelance work, event organizing, or self-driven learning..."
                       className={inputClass('skillsExperience.previousExperience')}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                      Previous Club Participation
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={form.skillsExperience.previousClubParticipation}
-                      onChange={(e) =>
-                        updateField('skillsExperience', 'previousClubParticipation', e.target.value)
-                      }
-                      placeholder="Clubs, communities, or volunteer roles you have been part of..."
-                      className={inputClass('skillsExperience.previousClubParticipation')}
                     />
                   </div>
 
@@ -673,37 +719,35 @@ export default function ApplyPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        GitHub URL
+                        GitHub
                       </label>
                       <input
-                        type="url"
+                        type="text"
                         value={form.skillsExperience.githubUrl}
                         onChange={(e) =>
                           updateField('skillsExperience', 'githubUrl', e.target.value)
                         }
-                        placeholder="https://github.com/..."
+                        placeholder="https://github.com/... or username"
                         className={inputClass('skillsExperience.githubUrl')}
                       />
-                      <FieldError message={errors['skillsExperience.githubUrl']} />
                     </div>
                     <div>
                       <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        LinkedIn URL
+                        LinkedIn
                       </label>
                       <input
-                        type="url"
+                        type="text"
                         value={form.skillsExperience.linkedinUrl}
                         onChange={(e) =>
                           updateField('skillsExperience', 'linkedinUrl', e.target.value)
                         }
-                        placeholder="https://linkedin.com/in/..."
+                        placeholder="https://linkedin.com/in/... or username"
                         className={inputClass('skillsExperience.linkedinUrl')}
                       />
-                      <FieldError message={errors['skillsExperience.linkedinUrl']} />
                     </div>
                     <div>
                       <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                        Portfolio URL
+                        Portfolio URL (Optional)
                       </label>
                       <input
                         type="url"
@@ -730,30 +774,16 @@ export default function ApplyPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                      Why do you want to join PixelIT? *
+                      Why do you want to join PixelIT, and what can you contribute? *
                     </label>
                     <textarea
-                      rows={4}
+                      rows={5}
                       value={form.motivation.whyJoin}
                       onChange={(e) => updateField('motivation', 'whyJoin', e.target.value)}
-                      placeholder="Tell us what draws you to PixelIT..."
+                      placeholder="Tell us what draws you to PixelIT and the skills, energy, or fresh perspectives you can contribute..."
                       className={inputClass('motivation.whyJoin')}
                     />
                     <FieldError message={errors['motivation.whyJoin']} />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                      What can you contribute? *
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={form.motivation.contribution}
-                      onChange={(e) => updateField('motivation', 'contribution', e.target.value)}
-                      placeholder="Skills, energy, reliability, or fresh perspectives you bring..."
-                      className={inputClass('motivation.contribution')}
-                    />
-                    <FieldError message={errors['motivation.contribution']} />
                   </div>
 
                   <div>
@@ -811,11 +841,10 @@ export default function ApplyPage() {
                       ],
                     },
                     {
-                      title: 'Department Preferences',
+                      title: 'Domain Preferences',
                       stepNum: 2,
                       items: [
                         ['First Choice', selectedFirstDept?.name || '—'],
-                        ['Preferred Role', selectedPosition?.title || 'Any open role'],
                         ['Second Choice', selectedSecondDept?.name || 'None'],
                         ['Other Interests', form.preferences.otherInterests || '—'],
                       ],
@@ -824,18 +853,30 @@ export default function ApplyPage() {
                       title: 'Skills & Experience',
                       stepNum: 3,
                       items: [
-                        ['Technical Skills', form.skillsExperience.technicalSkills || '—'],
-                        ['Creative Skills', form.skillsExperience.creativeSkills || '—'],
+                        ...(skillConfig.showTechnical
+                          ? [['Technical Skills', form.skillsExperience.technicalSkills || '—']]
+                          : []),
+                        ...(skillConfig.showNonTech
+                          ? [[skillConfig.nonTechShortLabel, form.skillsExperience.creativeSkills || '—']]
+                          : []),
                         ['Projects', form.skillsExperience.projectsAndAchievements || '—'],
-                        ['Links', [form.skillsExperience.githubUrl, form.skillsExperience.linkedinUrl, form.skillsExperience.portfolioUrl].filter(Boolean).join(' • ') || '—'],
+                        [
+                          'Links',
+                          [
+                            form.skillsExperience.githubUrl,
+                            form.skillsExperience.linkedinUrl,
+                            form.skillsExperience.portfolioUrl,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ') || '—',
+                        ],
                       ],
                     },
                     {
                       title: 'Motivation',
                       stepNum: 4,
                       items: [
-                        ['Why PixelIT', form.motivation.whyJoin],
-                        ['Contribution', form.motivation.contribution],
+                        ['Why PixelIT & Contribution', form.motivation.whyJoin],
                         ['Expectations', form.motivation.expectations],
                       ],
                     },
@@ -871,7 +912,7 @@ export default function ApplyPage() {
                   <div className="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-800/40 flex items-start gap-2.5 text-xs text-emerald-200">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <span>
-                      Your application is recorded only after our database confirms the submission and returns a unique reference ID.
+                      Your application is recorded only after our database confirms the submission. You can track your status anytime using your college email or register number.
                     </span>
                   </div>
                 </div>
