@@ -3,6 +3,7 @@ import { RecruitmentConfig } from '../models/RecruitmentConfig.js';
 import { Department } from '../models/Department.js';
 import { Position } from '../models/Position.js';
 import { FAQ } from '../models/FAQ.js';
+import { Application } from '../models/Application.js';
 import { env } from '../config/env.js';
 
 export function computeEffectiveStatus(config) {
@@ -118,6 +119,32 @@ export async function getPublicFaqs(_req, res, next) {
         question: f.question,
         answer: f.answer,
         category: f.category,
+      })),
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getPublicApplicantsStatus(_req, res, next) {
+  try {
+    const apps = await Application.find({
+      status: { $ne: 'NOT_SELECTED' },
+    })
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .limit(200)
+      .select('personalInfo.fullName preferences.firstDepartmentName status updatedAt')
+      .lean();
+
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      success: true,
+      data: apps.map((a) => ({
+        id: a._id.toString(),
+        fullName: a.personalInfo?.fullName || 'Applicant',
+        domain: a.preferences?.firstDepartmentName || '',
+        status: a.status,
+        updatedAt: a.updatedAt,
       })),
     });
   } catch (err) {

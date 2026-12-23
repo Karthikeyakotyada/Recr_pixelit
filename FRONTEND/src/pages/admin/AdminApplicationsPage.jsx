@@ -193,6 +193,11 @@ export default function AdminApplicationsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="text-zinc-200">{a.firstDepartmentName}</div>
+                      {a.evaluatorName && (
+                        <div className="text-[10px] font-mono text-indigo-300/90 mt-0.5">
+                          Eval: {a.evaluatorName}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-zinc-300 whitespace-nowrap">{a.academicYear}</td>
                     <td className="py-3.5 px-4">

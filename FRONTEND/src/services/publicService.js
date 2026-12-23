@@ -14,4 +14,8 @@ export const publicService = {
     const res = await api.get('/faqs');
     return res.data || [];
   },
+  async getApplicantsStatus() {
+    const res = await api.get('/applicants/status');
+    return res.data || [];
+  },
 };

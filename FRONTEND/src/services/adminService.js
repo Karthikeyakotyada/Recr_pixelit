@@ -25,6 +25,8 @@ export const adminService = {
     api.post(`/admin/applications/${encodeURIComponent(applicationId)}/notes`, { note }, { auth: true }),
   assignReviewer: (applicationId, reviewerId) =>
     api.patch(`/admin/applications/${encodeURIComponent(applicationId)}/reviewer`, { reviewerId }, { auth: true }),
+  assignEvaluator: (applicationId, evaluatorName) =>
+    api.patch(`/admin/applications/${encodeURIComponent(applicationId)}/reviewer`, { evaluatorName }, { auth: true }),
   updateOnboarding: (applicationId, payload) =>
     api.patch(`/admin/applications/${encodeURIComponent(applicationId)}/onboarding`, payload, { auth: true }),
 

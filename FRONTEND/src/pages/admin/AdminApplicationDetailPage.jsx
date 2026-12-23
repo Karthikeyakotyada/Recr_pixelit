@@ -7,6 +7,9 @@ import {
   MessageSquarePlus,
   Save,
   Lock,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
@@ -14,6 +17,16 @@ import { ApplicationStatusBadge } from '../../components/common/StatusBadge';
 import { LoadingSpinner } from '../../components/common/LoadingState';
 import Toast from '../../components/common/Toast';
 import { APPLICATION_STATUS_META, formatDateTime } from '../../utils/format';
+
+const EVALUATORS = ['Guru Gokul', 'Sai Teja', 'Logesh', 'Karthikeya'];
+
+const QUICK_STATUS_BUTTONS = [
+  { key: 'UNDER_REVIEW', label: 'Under Review', active: 'bg-cyan-600 text-white border-cyan-500' },
+  { key: 'SHORTLISTED', label: 'Shortlisted', active: 'bg-purple-600 text-white border-purple-500' },
+  { key: 'SELECTED', label: 'Selected', active: 'bg-emerald-600 text-white border-emerald-500', adminOnly: true },
+  { key: 'WAITLISTED', label: 'Waitlisted', active: 'bg-amber-600 text-white border-amber-500', adminOnly: true },
+  { key: 'NOT_SELECTED', label: 'Not Selected', active: 'bg-red-600 text-white border-red-500', adminOnly: true },
+];
 
 export default function AdminApplicationDetailPage() {
   const { applicationId } = useParams();
@@ -26,6 +39,8 @@ export default function AdminApplicationDetailPage() {
   const [toast, setToast] = useState({ message: '', type: 'success' });
 
   const [statusForm, setStatusForm] = useState({ status: '', publicMessage: '', internalReason: '', notifyCandidate: true });
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusNotice, setStatusNotice] = useState({ type: '', message: '' });
   const [noteText, setNoteText] = useState('');
   const [onboardingForm, setOnboardingForm] = useState({ status: 'NOT_STARTED', remarks: '' });
   const [interviewForm, setInterviewForm] = useState({
@@ -33,7 +48,7 @@ export default function AdminApplicationDetailPage() {
     durationMinutes: 30,
     mode: 'ONLINE',
     locationOrLink: '',
-    interviewerName: admin?.name || '',
+    interviewerName: EVALUATORS[0],
     candidateMessage: '',
     privateNotes: '',
   });
@@ -44,8 +59,8 @@ export default function AdminApplicationDetailPage() {
     setTimeout(() => setToast({ message: '', type: 'success' }), 3500);
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await adminService.getApplication(applicationId);
       setApp(res.data);
@@ -65,7 +80,7 @@ export default function AdminApplicationDetailPage() {
     } catch (err) {
       showToast(err.message || 'Could not load application.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [applicationId, isAdmin]);
 
@@ -75,12 +90,32 @@ export default function AdminApplicationDetailPage() {
 
   const handleStatusSave = async (e) => {
     e.preventDefault();
+    setSavingStatus(true);
+    setStatusNotice({ type: '', message: '' });
     try {
-      await adminService.updateStatus(applicationId, statusForm);
-      showToast('Application status updated.');
-      load();
+      const res = await adminService.updateStatus(applicationId, statusForm);
+      if (res.data) {
+        setApp((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: res.data.status,
+                decision: res.data.decision || prev.decision,
+                onboarding: res.data.onboarding || prev.onboarding,
+              }
+            : prev
+        );
+      }
+      const msg = res.message || 'Application status updated.';
+      setStatusNotice({ type: 'success', message: msg });
+      showToast(msg);
+      await load({ silent: true });
     } catch (err) {
-      showToast(err.message, 'error');
+      const msg = err.message || 'Could not update status.';
+      setStatusNotice({ type: 'error', message: msg });
+      showToast(msg, 'error');
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -97,11 +132,12 @@ export default function AdminApplicationDetailPage() {
     }
   };
 
-  const handleAssignReviewer = async (reviewerId) => {
+  const handleAssignEvaluator = async (evaluatorName) => {
     try {
-      await adminService.assignReviewer(applicationId, reviewerId || null);
-      showToast('Reviewer assignment updated.');
-      load();
+      await adminService.assignEvaluator(applicationId, evaluatorName);
+      setApp((prev) => (prev ? { ...prev, evaluatorName } : prev));
+      showToast(evaluatorName ? `Assigned evaluator: ${evaluatorName}` : 'Evaluator unassigned.');
+      load({ silent: true });
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -169,7 +205,13 @@ export default function AdminApplicationDetailPage() {
         {isAdmin && (
           <button
             type="button"
-            onClick={() => setShowInterviewModal(true)}
+            onClick={() => {
+              setInterviewForm((prev) => ({
+                ...prev,
+                interviewerName: app.evaluatorName || prev.interviewerName || EVALUATORS[0],
+              }));
+              setShowInterviewModal(true);
+            }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-mono font-bold text-white cursor-pointer self-start"
           >
             <CalendarPlus className="w-4 h-4" />
@@ -177,6 +219,21 @@ export default function AdminApplicationDetailPage() {
           </button>
         )}
       </div>
+
+      {/* Prominent Saved Status Banner */}
+      {app.status === 'SELECTED' && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-950/60 border border-emerald-600/60 flex items-center gap-3 text-emerald-100 shadow-lg shadow-emerald-950/40">
+          <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+          <div>
+            <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-300">
+              Selected Candidate
+            </div>
+            <p className="text-xs text-emerald-100/90 mt-0.5">
+              This applicant is marked as Selected and is shown under Selected on the home page and tracking portal.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Profile Column */}
@@ -300,9 +357,46 @@ export default function AdminApplicationDetailPage() {
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
               Update Status / Decision
             </h2>
+            {!isAdmin && (
+              <p className="text-[11px] text-amber-300/90 bg-amber-950/40 border border-amber-800/40 rounded-xl px-3 py-2">
+                Reviewer accounts cannot finalize Selected, Waitlisted, or Not Selected decisions.
+              </p>
+            )}
+            <div className="space-y-1.5">
+              <span className="block text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                Quick Select Status
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_STATUS_BUTTONS.map((btn) => {
+                  const locked = btn.adminOnly && !isAdmin;
+                  const isActive = statusForm.status === btn.key;
+                  return (
+                    <button
+                      key={btn.key}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => {
+                        setStatusForm((p) => ({ ...p, status: btn.key }));
+                        setStatusNotice({ type: '', message: '' });
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+                        isActive
+                          ? btn.active
+                          : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600'
+                      }`}
+                    >
+                      {btn.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <select
               value={statusForm.status}
-              onChange={(e) => setStatusForm((p) => ({ ...p, status: e.target.value }))}
+              onChange={(e) => {
+                setStatusForm((p) => ({ ...p, status: e.target.value }));
+                setStatusNotice({ type: '', message: '' });
+              }}
               className="w-full px-3 py-2.5 rounded-xl minimal-input text-xs"
             >
               {Object.entries(APPLICATION_STATUS_META).map(([k, m]) => (
@@ -315,13 +409,23 @@ export default function AdminApplicationDetailPage() {
                 </option>
               ))}
             </select>
-            <textarea
-              rows={2}
-              value={statusForm.publicMessage}
-              onChange={(e) => setStatusForm((p) => ({ ...p, publicMessage: e.target.value }))}
-              placeholder="Optional candidate-visible message..."
-              className="w-full px-3 py-2 rounded-xl minimal-input text-xs"
-            />
+            {statusForm.status && statusForm.status !== app.status && (
+              <p className="text-[11px] font-mono text-amber-300">
+                Unsaved change: click Save Status to update the candidate&apos;s tracking page.
+              </p>
+            )}
+            <div>
+              <label className="block text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
+                Public Message (Optional — not the status)
+              </label>
+              <textarea
+                rows={2}
+                value={statusForm.publicMessage}
+                onChange={(e) => setStatusForm((p) => ({ ...p, publicMessage: e.target.value }))}
+                placeholder="Optional note shown to candidate..."
+                className="w-full px-3 py-2 rounded-xl minimal-input text-xs"
+              />
+            </div>
             <textarea
               rows={2}
               value={statusForm.internalReason}
@@ -337,30 +441,47 @@ export default function AdminApplicationDetailPage() {
               />
               <span>Queue email notification if applicable</span>
             </label>
+            {statusNotice.message && (
+              <div
+                className={`p-2.5 rounded-xl border text-[11px] flex items-start gap-2 ${
+                  statusNotice.type === 'error'
+                    ? 'bg-red-950/60 border-red-800/50 text-red-200'
+                    : 'bg-emerald-950/50 border-emerald-800/50 text-emerald-200'
+                }`}
+              >
+                {statusNotice.type === 'error' ? (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-red-400" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-400" />
+                )}
+                <span>{statusNotice.message}</span>
+              </div>
+            )}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-mono font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              disabled={savingStatus}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-mono font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Status</span>
+              {savingStatus ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{savingStatus ? 'Saving...' : 'Save Status'}</span>
             </button>
           </form>
 
-          {/* Assign Reviewer */}
+          {/* Assign Evaluator */}
           {isAdmin && (
             <div className="p-5 rounded-3xl glass-panel border border-zinc-800 space-y-3">
               <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                Assigned Reviewer
+                Assigned Evaluator
               </h2>
               <select
-                value={app.assignedReviewer?.id || ''}
-                onChange={(e) => handleAssignReviewer(e.target.value)}
+                value={app.evaluatorName || ''}
+                onChange={(e) => handleAssignEvaluator(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl minimal-input text-xs"
               >
                 <option value="">Unassigned</option>
-                {admins.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.role})
+                {EVALUATORS.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
                   </option>
                 ))}
               </select>
@@ -501,14 +622,19 @@ export default function AdminApplicationDetailPage() {
                 />
               </div>
               <div className="col-span-2">
-                <label className="text-[10px] font-mono uppercase text-zinc-400">Interviewer Name *</label>
-                <input
-                  type="text"
+                <label className="text-[10px] font-mono uppercase text-zinc-400">Evaluator *</label>
+                <select
                   required
                   value={interviewForm.interviewerName}
                   onChange={(e) => setInterviewForm((p) => ({ ...p, interviewerName: e.target.value }))}
                   className="w-full mt-1 px-3 py-2.5 rounded-xl minimal-input text-xs"
-                />
+                >
+                  {EVALUATORS.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="col-span-2">
                 <label className="text-[10px] font-mono uppercase text-zinc-400">Candidate Message (Visible)</label>

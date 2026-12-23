@@ -288,6 +288,7 @@ export async function trackApplication(req, res, next) {
       Interview.find({ application: app._id }).sort({ scheduledAt: -1 }).lean(),
     ]);
 
+    res.set('Cache-Control', 'no-store');
     return res.json({
       success: true,
       data: formatCandidateSafeApplication(app, history, interviews),

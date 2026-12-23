@@ -96,6 +96,12 @@ const applicationSchema = new mongoose.Schema(
       ref: 'Admin',
       default: null,
     },
+    evaluatorName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
     internalNotes: {
       type: [internalNoteSchema],
       default: [],

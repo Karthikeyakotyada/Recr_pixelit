@@ -193,6 +193,7 @@ export async function listApplications(req, res, next) {
           assignedReviewer: a.assignedReviewer
             ? { id: a.assignedReviewer._id.toString(), name: a.assignedReviewer.name }
             : null,
+          evaluatorName: a.evaluatorName || '',
           submittedAt: a.createdAt,
           updatedAt: a.updatedAt,
         })),
@@ -250,6 +251,7 @@ export async function getApplicationDetail(req, res, next) {
               role: app.assignedReviewer.role,
             }
           : null,
+        evaluatorName: app.evaluatorName || '',
         internalNotes: app.internalNotes || [],
         history: history.map((h) => ({
           id: h._id.toString(),
@@ -299,32 +301,45 @@ export async function updateApplicationStatus(req, res, next) {
       });
     }
 
-    const app = await Application.findOne({ applicationId: ref }).select(
-      '+decision.internalDecisionReason'
-    );
-    if (!app) {
+    const existing = await Application.findOne({ applicationId: ref })
+      .select('status personalInfo preferences decision')
+      .lean();
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Application not found.' });
     }
 
-    const fromStatus = app.status;
-    app.status = parsed.status;
+    const fromStatus = existing.status;
+    const now = new Date();
+    const updateFields = { status: parsed.status };
 
     if (FINAL_DECISION_STATUSES.has(parsed.status)) {
-      app.decision = {
+      updateFields.decision = {
         finalStatus: parsed.status,
-        decidedAt: new Date(),
+        decidedAt: now,
         decidedBy: req.admin._id,
         publicMessage: parsed.publicMessage || '',
         internalDecisionReason: parsed.internalReason || '',
       };
     } else if (FINAL_DECISION_STATUSES.has(fromStatus) && !FINAL_DECISION_STATUSES.has(parsed.status)) {
       // Allow explicit reversal if moving back out of final decision
-      app.decision.finalStatus = null;
-      app.decision.decidedAt = new Date();
-      app.decision.decidedBy = req.admin._id;
+      updateFields['decision.finalStatus'] = null;
+      updateFields['decision.decidedAt'] = now;
+      updateFields['decision.decidedBy'] = req.admin._id;
+      if (parsed.publicMessage !== undefined) {
+        updateFields['decision.publicMessage'] = parsed.publicMessage || '';
+      }
+      if (parsed.internalReason !== undefined) {
+        updateFields['decision.internalDecisionReason'] = parsed.internalReason || '';
+      }
+    } else if (parsed.publicMessage !== undefined && parsed.publicMessage !== '') {
+      updateFields['decision.publicMessage'] = parsed.publicMessage;
     }
 
-    await app.save();
+    const app = await Application.findOneAndUpdate(
+      { _id: existing._id },
+      { $set: updateFields },
+      { new: true, runValidators: false }
+    ).lean();
 
     const label = parsed.status.replace(/_/g, ' ');
     await ApplicationHistory.create({
@@ -348,7 +363,7 @@ export async function updateApplicationStatus(req, res, next) {
         applicationId: app._id,
         recipientEmail: app.personalInfo.collegeEmail,
         eventType,
-        dedupeKey: `${eventType}_${app.applicationId}_${app.updatedAt.getTime()}`,
+        dedupeKey: `${eventType}_${app.applicationId}_${now.getTime()}`,
         payload: {
           fullName: app.personalInfo.fullName,
           applicationId: app.applicationId,
@@ -364,11 +379,13 @@ export async function updateApplicationStatus(req, res, next) {
       data: {
         applicationId: app.applicationId,
         status: app.status,
+        updatedAt: app.updatedAt,
         decision: {
           finalStatus: app.decision?.finalStatus || null,
           decidedAt: app.decision?.decidedAt || null,
           publicMessage: app.decision?.publicMessage || '',
         },
+        onboarding: app.onboarding || { status: 'NOT_STARTED', remarks: '' },
       },
     });
   } catch (err) {
@@ -418,19 +435,36 @@ export async function addInternalNote(req, res, next) {
 export async function assignReviewer(req, res, next) {
   try {
     const ref = String(req.params.applicationId || '').toUpperCase().trim();
-    const { reviewerId } = assignReviewerSchema.parse(req.body);
+    const { reviewerId, evaluatorName } = assignReviewerSchema.parse(req.body);
 
-    let reviewer = null;
-    if (reviewerId) {
-      reviewer = await Admin.findById(reviewerId).lean();
-      if (!reviewer || !reviewer.isActive) {
-        return res.status(400).json({ success: false, message: 'Selected reviewer is invalid.' });
+    const update = {};
+    let summary = 'Updated assignment.';
+    let responseData = {};
+
+    if (evaluatorName !== undefined) {
+      update.evaluatorName = evaluatorName;
+      summary = evaluatorName ? `Assigned evaluator: ${evaluatorName}` : 'Unassigned evaluator.';
+      responseData.evaluatorName = evaluatorName;
+    }
+
+    if (reviewerId !== undefined) {
+      let reviewer = null;
+      if (reviewerId) {
+        reviewer = await Admin.findById(reviewerId).lean();
+        if (!reviewer || !reviewer.isActive) {
+          return res.status(400).json({ success: false, message: 'Selected reviewer is invalid.' });
+        }
       }
+      update.assignedReviewer = reviewer ? reviewer._id : null;
+      summary = reviewer ? `Assigned reviewer: ${reviewer.name}` : 'Unassigned reviewer.';
+      responseData.assignedReviewer = reviewer
+        ? { id: reviewer._id.toString(), name: reviewer.name }
+        : null;
     }
 
     const app = await Application.findOneAndUpdate(
       { applicationId: ref },
-      { $set: { assignedReviewer: reviewer ? reviewer._id : null } },
+      { $set: update },
       { new: true }
     );
     if (!app) {
@@ -445,16 +479,14 @@ export async function assignReviewer(req, res, next) {
       actorType: 'ADMIN',
       actor: req.admin._id,
       actorName: req.admin.name,
-      summary: reviewer ? `Assigned reviewer: ${reviewer.name}` : 'Unassigned reviewer.',
+      summary,
       isPublic: false,
     });
 
     return res.json({
       success: true,
-      message: reviewer ? `Assigned to ${reviewer.name}.` : 'Reviewer unassigned.',
-      data: {
-        assignedReviewer: reviewer ? { id: reviewer._id.toString(), name: reviewer.name } : null,
-      },
+      message: summary,
+      data: responseData,
     });
   } catch (err) {
     return next(err);

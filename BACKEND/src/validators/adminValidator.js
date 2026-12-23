@@ -27,8 +27,17 @@ export const addNoteSchema = z.object({
   note: z.string().trim().min(2, 'Note cannot be empty.').max(2000),
 });
 
+export const EVALUATOR_NAMES = ['Guru Gokul', 'Sai Teja', 'Logesh', 'Karthikeya'];
+
 export const assignReviewerSchema = z.object({
-  reviewerId: z.string().trim().regex(objectIdRegex, 'Invalid reviewer ID.').nullable(),
+  reviewerId: z.string().trim().regex(objectIdRegex, 'Invalid reviewer ID.').nullable().optional(),
+  evaluatorName: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || EVALUATOR_NAMES.includes(v), {
+      message: 'Please select a valid evaluator.',
+    })
+    .optional(),
 });
 
 export const updateOnboardingSchema = z.object({
