@@ -7,7 +7,6 @@ import HeroSection from '../components/home/HeroSection';
 import AboutSection from '../components/home/AboutSection';
 import DepartmentsSection from '../components/home/DepartmentsSection';
 import ProcessSection from '../components/home/ProcessSection';
-import ApplicantStatusBoard from '../components/home/ApplicantStatusBoard';
 import BenefitsSection from '../components/home/BenefitsSection';
 import FaqSection from '../components/home/FaqSection';
 import GlowButton from '../components/common/GlowButton';
@@ -53,7 +52,6 @@ export default function HomePage() {
           recruitmentOpen={recruitmentOpen}
         />
         <ProcessSection stages={config?.processStages || []} />
-        <ApplicantStatusBoard />
         <BenefitsSection benefits={config?.benefits || []} />
         <FaqSection faqs={faqs} />
 
